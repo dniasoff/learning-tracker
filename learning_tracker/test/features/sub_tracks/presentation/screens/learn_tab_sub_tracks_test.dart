@@ -256,6 +256,21 @@ void main() {
       expect(header.dy, lessThan(browse.dy));
     });
 
+    testWidgets('Learn tab renders each sub-track exactly once', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(400, 1800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        _screen(_screenOverrides(subTracks: _withSubTracks())),
+      );
+      await _settle(tester);
+
+      expect(find.byType(SubTrackHomeRow), findsNWidgets(2));
+      expect(find.text('School'), findsOneWidget);
+      expect(find.text('Rebbe'), findsOneWidget);
+    });
+
     for (final role in [SubTrackViewerRole.child, SubTrackViewerRole.parent]) {
       testWidgets('${role.name}: one row per onHome track in hub order', (
         tester,
