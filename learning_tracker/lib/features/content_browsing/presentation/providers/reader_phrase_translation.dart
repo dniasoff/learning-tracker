@@ -165,8 +165,14 @@ class PhraseTranslationKey {
   final String englishText;
   final String hebrewText;
 
-  String get sourceText => englishText.isNotEmpty ? englishText : hebrewText;
-  String get sourceLanguage => englishText.isNotEmpty ? 'en' : 'he';
+  // Translate the original verse into the selected language. Translating an
+  // existing Sefaria English rendering compounds its wording and loses the
+  // Hebrew source's meaning. English remains the source only when it is the
+  // requested language or Hebrew is unavailable.
+  bool get _useEnglishSource =>
+      englishText.isNotEmpty && (language == 'en' || hebrewText.isEmpty);
+  String get sourceText => _useEnglishSource ? englishText : hebrewText;
+  String get sourceLanguage => _useEnglishSource ? 'en' : 'he';
 
   @override
   bool operator ==(Object other) =>
@@ -192,7 +198,8 @@ class PhraseTranslation {
 
 String _localCacheKey(PhraseTranslationKey key) {
   final sourceHash = sha256.convert(utf8.encode(key.sourceText));
-  return 'phrase_translation_${Uri.encodeComponent(key.ref)}_${key.language}_${sourceHash}_v2';
+  return 'phrase_translation_${Uri.encodeComponent(key.ref)}_'
+      '${key.sourceLanguage}_${key.language}_${sourceHash}_v3';
 }
 
 abstract interface class ReaderPhraseTranslator {

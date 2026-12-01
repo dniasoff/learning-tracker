@@ -59,7 +59,7 @@ void main() {
   });
 
   test(
-    'uses Sefaria English when available and caches per phrase and language',
+    'translates each verse from Hebrew and caches per phrase and language',
     () async {
       final translator = _FakeTranslator();
       final container = ProviderContainer(
@@ -81,19 +81,46 @@ void main() {
         phraseTranslationProvider(key).future,
       );
 
-      expect(first.single.source, 'In the beginning');
-      expect(first.single.sourceLanguage, 'en');
-      expect(first.single.translation, 'translated: In the beginning');
+      expect(first.single.source, 'בְּרֵאשִׁית');
+      expect(first.single.sourceLanguage, 'he');
+      expect(first.single.translation, 'translated: בְּרֵאשִׁית');
       expect(second.single.translation, first.single.translation);
       expect(translator.calls, [
         (
-          source: 'In the beginning',
-          sourceLanguage: 'en',
+          source: 'בְּרֵאשִׁית',
+          sourceLanguage: 'he',
           targetLanguage: 'es',
         ),
       ]);
     },
   );
+
+  test('uses Sefaria English when Hebrew is the selected target', () async {
+    final translator = _FakeTranslator();
+    final container = ProviderContainer(
+      overrides: [readerPhraseTranslatorProvider.overrideWithValue(translator)],
+    );
+    addTearDown(container.dispose);
+
+    final result = await container.read(
+      phraseTranslationProvider(
+        const PhraseTranslationKey(
+          'Genesis 1:1',
+          'he',
+          englishText: 'In the beginning',
+          hebrewText: 'בְּרֵאשִׁית',
+        ),
+      ).future,
+    );
+
+    expect(result.single.source, 'In the beginning');
+    expect(result.single.sourceLanguage, 'en');
+    expect(translator.calls.single, (
+      source: 'In the beginning',
+      sourceLanguage: 'en',
+      targetLanguage: 'he',
+    ));
+  });
 
   test('falls back to Hebrew when the segment has no English source', () async {
     final translator = _FakeTranslator();
@@ -112,6 +139,28 @@ void main() {
     expect(result.single.source, 'מֵאֵימָתַי');
     expect(result.single.sourceLanguage, 'he');
     expect(translator.calls.single.sourceLanguage, 'he');
+  });
+
+  test('uses English when a verse has no Hebrew source', () async {
+    final translator = _FakeTranslator();
+    final container = ProviderContainer(
+      overrides: [readerPhraseTranslatorProvider.overrideWithValue(translator)],
+    );
+    addTearDown(container.dispose);
+
+    final result = await container.read(
+      phraseTranslationProvider(
+        const PhraseTranslationKey(
+          'Genesis 1:1',
+          'es',
+          englishText: 'In the beginning',
+        ),
+      ).future,
+    );
+
+    expect(result.single.source, 'In the beginning');
+    expect(result.single.sourceLanguage, 'en');
+    expect(translator.calls.single.sourceLanguage, 'en');
   });
 
   test('any translation failure returns the reader fallback value', () async {
