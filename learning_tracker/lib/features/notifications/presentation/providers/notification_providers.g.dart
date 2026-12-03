@@ -1067,4 +1067,4 @@ final class StreakSaverSyncEffectProvider
 }
 
 String _$streakSaverSyncEffectHash() =>
-    r'bb17a702429460ba756feaa1cffee3f81e195fd6';
+    r'af527e2a809c395a67a9e681117f67ccda5ea10e';

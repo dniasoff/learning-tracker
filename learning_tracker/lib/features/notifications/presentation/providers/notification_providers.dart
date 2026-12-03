@@ -871,15 +871,16 @@ Future<void> streakSaverSyncEffect(Ref ref) async {
   final profileId = ref.watch(selectedProfileIdProvider);
   if (profileId == null) return;
   final notifications = StreakSaverNotifications();
-  Future<void> cancel() => notifications.cancel(profileId);
+  await notifications.cancelLegacy(profileId);
+  Future<void> cancelAll() => notifications.cancelAll(profileId);
   if (!enabled) {
-    await cancel();
+    await cancelAll();
     return;
   }
   final scope = await ref.watch(activeLearnerScopeProvider.future);
   if (!ref.mounted) return;
   if (scope == null || scope.profileId != profileId) {
-    await cancel();
+    await cancelAll();
     return;
   }
   try {
@@ -889,46 +890,68 @@ Future<void> streakSaverSyncEffect(Ref ref) async {
     if (!ref.mounted) return;
     final now = ref.watch(localDayClockProvider).nowUtc();
     final today = civilDate(now, settings);
+    final todayDate = parseCivilDay(today);
     final zone = LearnerZone.of(settings.at(now).timeZone);
-    final fireAt = zone.at(parseCivilDay(today), hour: 22, minute: 0);
-    final midnight = zone.at(
-      addCivilDays(parseCivilDay(today), 1),
-      hour: 0,
-      minute: 0,
+    final hasActiveStreak = state.curricula.values.any(
+      (curriculum) =>
+          curriculum.evaluated && (curriculum.streak?.current ?? 0) > 0,
     );
-    final atRisk = state.curricula.entries.any(
-      (entry) =>
-          entry.value.evaluated &&
-          (entry.value.streak?.current ?? 0) > 0 &&
-          !learnedToday(state, settings, day: today, curriculumId: entry.key),
-    );
-    final inSacredTime = lockWindows(
-      settings,
-      now,
-      fireAt,
-    ).any((window) => window.contains(fireAt));
-    final deviceLocked = ref.read(deviceLockPredicateProvider)(fireAt);
-    if (shouldScheduleStreakSaver(
-      nowUtc: now,
-      fireAtUtc: fireAt,
-      atRisk: atRisk,
-      enabled: true,
-      sacredTime: inSacredTime,
-      deviceLocked: deviceLocked,
-    )) {
-      final l10n = lookupAppLocalizations(ref.read(currentAppLocaleProvider));
-      await notifications.schedule(
-        profileId: profileId,
-        fireAtUtc: fireAt,
-        midnightUtc: midnight,
-        title: l10n.notifStreakSaver,
-        body: l10n.notifStreakSaverSubtitle,
+    final l10n = lookupAppLocalizations(ref.read(currentAppLocaleProvider));
+    final todayFireAt = zone.at(todayDate, hour: 22, minute: 0);
+    final firstDayOffset = todayFireAt.isAfter(now) ? 0 : 1;
+    for (var scheduleIndex = 0;
+        scheduleIndex < streakSaverScheduleDays;
+        scheduleIndex++) {
+      final dayOffset = firstDayOffset + scheduleIndex;
+      final day = addCivilDays(todayDate, dayOffset);
+      final fireAt = zone.at(day, hour: 22, minute: 0);
+      final midnight = zone.at(
+        addCivilDays(day, 1),
+        hour: 0,
+        minute: 0,
       );
-    } else {
-      await cancel();
+      final learnedOnDay = dayOffset == 0 &&
+          state.curricula.entries.any(
+            (entry) =>
+                entry.value.evaluated &&
+                (entry.value.streak?.current ?? 0) > 0 &&
+                learnedToday(
+                  state,
+                  settings,
+                  day: today,
+                  curriculumId: entry.key,
+                ),
+          );
+      final inSacredTime = lockWindows(
+        settings,
+        now,
+        fireAt,
+      ).any((window) => window.contains(fireAt));
+      final deviceLocked = ref.read(deviceLockPredicateProvider)(fireAt);
+      if (shouldScheduleStreakSaverDay(
+        nowUtc: now,
+        fireAtUtc: fireAt,
+        hasActiveStreak: hasActiveStreak,
+        learnedToday: learnedOnDay,
+        dayOffset: dayOffset,
+        enabled: true,
+        sacredTime: inSacredTime,
+        deviceLocked: deviceLocked,
+      )) {
+        await notifications.schedule(
+          profileId: profileId,
+          dayOffset: scheduleIndex,
+          fireAtUtc: fireAt,
+          midnightUtc: midnight,
+          title: l10n.notifStreakSaver,
+          body: l10n.notifStreakSaverSubtitle,
+        );
+      } else {
+        await notifications.cancel(profileId, dayOffset: scheduleIndex);
+      }
     }
   } catch (_) {
-    await cancel();
+    await cancelAll();
     rethrow;
   }
 }
