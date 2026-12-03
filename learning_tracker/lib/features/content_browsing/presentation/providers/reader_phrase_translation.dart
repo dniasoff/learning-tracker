@@ -168,9 +168,10 @@ class PhraseTranslationKey {
   // Translate the original verse into the selected language. Translating an
   // existing Sefaria English rendering compounds its wording and loses the
   // Hebrew source's meaning. English remains the source only when it is the
-  // requested language or Hebrew is unavailable.
+  // requested language, Hebrew is the target, or Hebrew is unavailable.
   bool get _useEnglishSource =>
-      englishText.isNotEmpty && (language == 'en' || hebrewText.isEmpty);
+      englishText.isNotEmpty &&
+      (language == 'en' || language == 'he' || hebrewText.isEmpty);
   String get sourceText => _useEnglishSource ? englishText : hebrewText;
   String get sourceLanguage => _useEnglishSource ? 'en' : 'he';
 
