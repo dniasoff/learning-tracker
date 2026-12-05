@@ -403,6 +403,14 @@ class _PendingInviteCard extends StatelessWidget {
               height: 1.35,
             ),
           ),
+          const SizedBox(height: 8),
+          Text(
+            grant.tutorEmail,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: context.colors.brandInkMuted,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           const SizedBox(height: 16),
           FilledButton(
             onPressed: onAccept,

@@ -514,22 +514,11 @@ void main() {
       'card', () {
     // Risk: R-TU8 (_ViewInvitationsRow double Navigator.pop).
     //
-    // BUG: _PendingInviteCard (ProfilePickerScreen) does NOT display the
-    // tutor email or child name — it only shows the generic l10n
-    // acceptInviteHeading string ("Accept tutor invite") and the
-    // acceptInviteBody text, with no per-grant identifier. The catalog
-    // assertion "The pending invite card displays the tutor email" cannot
-    // pass until the card is updated to show the tutorEmail field from the
-    // TutorGrant. The test is skipped until that fix lands.
-    //
-    // Correct-behavior assertion: pendingInviteCard shows `tutorEmail` from
-    // the TutorGrant so the parent can distinguish multiple pending invites.
+    // The card identifies each invitation by showing its tutor email and
+    // parent/child names, allowing the user to distinguish multiple invites.
 
     testWidgets(
       'pending invite card on /profile-picker taps to AcceptInviteScreen',
-      // BUG: _PendingInviteCard does not display tutorEmail —
-      // correct-behavior assertion kept; fix _PendingInviteCard first.
-      skip: true,
       (tester) async {
         final identity = E2EIdentity.localBorn(
           email: 'tutor1003@example.com',
@@ -572,13 +561,18 @@ void main() {
         // the tutor email so the user can identify which invite to accept.
         h.expectOnScreen('tutor1003@example.com');
 
-        // Tap the invite card → AcceptInviteScreen pushed.
-        await h.tapText('tutor1003@example.com');
+        // Tap the card's action → AcceptInviteScreen pushed.
+        await h.tapText('Accept invite');
         await tester.pump(const Duration(milliseconds: 500));
         await tester.pump(const Duration(milliseconds: 300));
 
         // AcceptInviteScreen is now visible (app bar title).
-        h.expectOnScreen('Accept Tutor Invite');
+        expect(
+          find.text('Accept Tutor Invite'),
+          findsWidgets,
+          reason:
+              'Expected AcceptInviteScreen; current path: ${h.router.currentPath}',
+        );
       },
     );
   });
@@ -598,45 +592,46 @@ void main() {
       // Smoke test: ManageGrantsScreen renders with an active grant row visible,
       // confirming the screen is reachable and the grant data is surfaced.
 
-      // device-test required (R-IC1): TutorPinEntryGate + talmid entry
-      // requires PersistentSwitcherScaffold not mounted in headless harness.
-      testWidgets(
-        'ManageGrantsScreen renders with active grant row visible '
-        '(smoke — full entry flow is device-only: R-IC1)',
-        skip: true,
-        (tester) async {
-          final identity = E2EIdentity.localBorn(
-            email: 'tutor1005@example.com',
-            displayName: 'Tutor1005',
-            profileMode: 'adult',
-          );
-          final h = E2EHarness(tester, identity: identity);
-          addTearDown(h.dispose);
+      // This covers the grants screen only; the full PIN gate and talmid entry
+      // flow remains device-only because it requires PersistentSwitcherScaffold.
+      testWidgets('ManageGrantsScreen renders with active grant row visible '
+          '(smoke — full entry flow is device-only: R-IC1)', (tester) async {
+        final identity = E2EIdentity.localBorn(
+          email: 'tutor1005@example.com',
+          displayName: 'Tutor1005',
+          profileMode: 'adult',
+        );
+        final h = E2EHarness(tester, identity: identity);
+        addTearDown(h.dispose);
 
-          final activeGrant = _activeGrant();
-          final fakeRepo = _FakeTutorGrantRepository(incoming: [activeGrant]);
+        final activeGrant = _activeGrant();
+        final fakeRepo = _FakeTutorGrantRepository(incoming: [activeGrant]);
 
-          await h.pumpApp(
-            path: '/dashboard',
-            extraOverrides: [
-              ..._baseSilences(h),
-              tutorGrantRepositoryProvider.overrideWithValue(fakeRepo),
-              incomingTutorGrantsProvider.overrideWith(
-                (ref) => Future.value([activeGrant]),
-              ),
-              activeTutoredProfileSelectionProvider.overrideWith(
-                () => NullTutoredSelection(),
-              ),
-            ],
-          );
+        await h.pumpApp(
+          path: '/dashboard',
+          extraOverrides: [
+            ...h.dashboardSilenceOverrides,
+            currentSacredWindowProvider.overrideWithValue(null),
+            connectivityStreamProvider.overrideWith(
+              (ref) => Stream.value(true),
+            ),
+            incomingTutorGrantsProvider.overrideWith(
+              (ref) => Future.value([activeGrant]),
+            ),
+            pendingTutorInvitesProvider.overrideWith((ref) => Future.value([])),
+            tutorGrantRepositoryProvider.overrideWithValue(fakeRepo),
+            activeTutoredProfileSelectionProvider.overrideWith(
+              () => NullTutoredSelection(),
+            ),
+          ],
+        );
 
-          await navigateTo(h, const ManageGrantsRoute());
-          await tester.pump(const Duration(milliseconds: 300));
+        await navigateTo(h, const ManageGrantsRoute());
+        await tester.pump(const Duration(milliseconds: 300));
 
-          h.expectOnScreen('My Tutoring Grants');
-          h.expectOnScreen('TestChild');
-        },
-      );
+        h.expectOnScreen('My Tutoring Grants');
+        h.expectOnScreen('TestChild');
+      });
     },
   );
 

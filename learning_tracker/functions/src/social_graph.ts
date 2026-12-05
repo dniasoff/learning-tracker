@@ -1361,6 +1361,7 @@ export const reviewFollowRequest = onCall(CALL_OPTS, async (request) => {
         summaryOwner: to,
         follower: from,
         allowed: true,
+        followerMode: fromProfile.mode,
         ...(fromProfile.mode === "child" || toProfile.mode === "child"
           ? { childSchoolIds: eligibleSchools, followerSchoolIds: followerSchools }
           : {}),

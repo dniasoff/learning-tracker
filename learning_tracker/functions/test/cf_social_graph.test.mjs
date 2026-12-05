@@ -253,6 +253,8 @@ describe('social graph callable state', () => {
       .doc(socialProfileDocId(strangerAuth.uid, OTHER))
       .collection('readers').doc(parentAuth.uid).get();
     assert.deepEqual(reader.get('follower_profile_ids'), [socialProfileDocId(parentAuth.uid, CHILD)]);
+    assert.deepEqual(reader.get('adult_follower_profile_ids'), [socialProfileDocId(parentAuth.uid, CHILD)]);
+    assert.deepEqual(reader.get('child_follower_profile_ids'), []);
     assert.deepEqual(reader.get('school_ids'), []);
 
     await call(fns.removeFollow, {
@@ -314,6 +316,11 @@ describe('social graph callable state', () => {
       decision: 'accept',
     }, strangerAuth);
     assert.equal((await db.collection('social_follows').get()).size, 1);
+    const reader = await db.collection('social_summaries')
+      .doc(socialProfileDocId(strangerAuth.uid, OTHER))
+      .collection('readers').doc(parentAuth.uid).get();
+    assert.deepEqual(reader.get('child_follower_profile_ids'), [socialProfileDocId(parentAuth.uid, CHILD)]);
+    assert.deepEqual(reader.get('adult_follower_profile_ids'), []);
   });
 
   test('child inbound request is denied outside its allow-list and needs parent approval inside it', async () => {
