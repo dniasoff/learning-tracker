@@ -32,15 +32,14 @@ bool shouldScheduleStreakSaverDay({
   required bool enabled,
   required bool sacredTime,
   required bool deviceLocked,
-}) =>
-    shouldScheduleStreakSaver(
-      nowUtc: nowUtc,
-      fireAtUtc: fireAtUtc,
-      atRisk: hasActiveStreak && !(dayOffset == 0 && learnedToday),
-      enabled: enabled,
-      sacredTime: sacredTime,
-      deviceLocked: deviceLocked,
-    );
+}) => shouldScheduleStreakSaver(
+  nowUtc: nowUtc,
+  fireAtUtc: fireAtUtc,
+  atRisk: hasActiveStreak && !(dayOffset == 0 && learnedToday),
+  enabled: enabled,
+  sacredTime: sacredTime,
+  deviceLocked: deviceLocked,
+);
 
 int streakSaverNotificationId(String profileId, {int dayOffset = 0}) {
   RangeError.checkValueInInterval(dayOffset, 0, streakSaverScheduleDays - 1);
@@ -104,10 +103,9 @@ class StreakSaverNotifications {
     }
   }
 
-  Future<void> cancel(String profileId, {int dayOffset = 0}) =>
-      _plugin.cancel(
-        id: streakSaverNotificationId(profileId, dayOffset: dayOffset),
-      );
+  Future<void> cancel(String profileId, {int dayOffset = 0}) => _plugin.cancel(
+    id: streakSaverNotificationId(profileId, dayOffset: dayOffset),
+  );
 
   /// Remove the single legacy notification used before the rolling schedule.
   Future<void> cancelLegacy(String profileId) =>

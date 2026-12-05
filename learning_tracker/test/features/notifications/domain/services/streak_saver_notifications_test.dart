@@ -44,8 +44,12 @@ void main() {
 
   test('learning today cancels only today and future days remain eligible', () {
     final now = DateTime.utc(2026, 3, 25, 20);
-    bool check(int dayOffset, {bool learnedToday = false, bool sacred = false,
-      bool locked = false}) => shouldScheduleStreakSaverDay(
+    bool check(
+      int dayOffset, {
+      bool learnedToday = false,
+      bool sacred = false,
+      bool locked = false,
+    }) => shouldScheduleStreakSaverDay(
       nowUtc: now,
       fireAtUtc: now.add(Duration(days: dayOffset, hours: 2)),
       hasActiveStreak: true,
@@ -68,10 +72,15 @@ void main() {
       (offset) => streakSaverNotificationId(profile, dayOffset: offset),
     );
     expect(ids.toSet(), hasLength(streakSaverScheduleDays));
-    expect(ids, everyElement(inInclusiveRange(
-      notificationBlockBaseForProfile(profile) + 70,
-      notificationBlockBaseForProfile(profile) + 76,
-    )));
+    expect(
+      ids,
+      everyElement(
+        inInclusiveRange(
+          notificationBlockBaseForProfile(profile) + 70,
+          notificationBlockBaseForProfile(profile) + 76,
+        ),
+      ),
+    );
   });
 
   test('schedules separate per-profile countdown and can cancel it', () async {
@@ -131,56 +140,60 @@ void main() {
     ).called(1);
   });
 
-  test('falls back to inexact scheduling when exact alarms are denied', () async {
-    final plugin = _Plugin();
-    when(
-      () => plugin.zonedSchedule(
-        id: any(named: 'id'),
-        scheduledDate: any(named: 'scheduledDate'),
-        notificationDetails: any(named: 'notificationDetails'),
-        androidScheduleMode: any(named: 'androidScheduleMode'),
-        title: any(named: 'title'),
-        body: any(named: 'body'),
-        payload: any(named: 'payload'),
-        matchDateTimeComponents: any(named: 'matchDateTimeComponents'),
-      ),
-    ).thenAnswer((invocation) async {
-      final mode = invocation.namedArguments[#androidScheduleMode]
-          as AndroidScheduleMode;
-      if (mode == AndroidScheduleMode.exactAllowWhileIdle) {
-        throw PlatformException(code: 'exact_alarms_not_permitted');
-      }
-    });
-    final service = StreakSaverNotifications(plugin: plugin);
-    await service.schedule(
-      profileId: 'profile',
-      dayOffset: 2,
-      fireAtUtc: DateTime.utc(2026, 3, 26, 22),
-      midnightUtc: DateTime.utc(2026, 3, 27),
-      title: 'Streak Saver',
-      body: 'Keep your streak',
-    );
-    verifyInOrder([
-      () => plugin.zonedSchedule(
-        id: streakSaverNotificationId('profile', dayOffset: 2),
-        scheduledDate: any(named: 'scheduledDate'),
-        notificationDetails: any(named: 'notificationDetails'),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        title: any(named: 'title'),
-        body: any(named: 'body'),
-        payload: 'streak_saver:profile',
-        matchDateTimeComponents: any(named: 'matchDateTimeComponents'),
-      ),
-      () => plugin.zonedSchedule(
-        id: streakSaverNotificationId('profile', dayOffset: 2),
-        scheduledDate: any(named: 'scheduledDate'),
-        notificationDetails: any(named: 'notificationDetails'),
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        title: any(named: 'title'),
-        body: any(named: 'body'),
-        payload: 'streak_saver:profile',
-        matchDateTimeComponents: any(named: 'matchDateTimeComponents'),
-      ),
-    ]);
-  });
+  test(
+    'falls back to inexact scheduling when exact alarms are denied',
+    () async {
+      final plugin = _Plugin();
+      when(
+        () => plugin.zonedSchedule(
+          id: any(named: 'id'),
+          scheduledDate: any(named: 'scheduledDate'),
+          notificationDetails: any(named: 'notificationDetails'),
+          androidScheduleMode: any(named: 'androidScheduleMode'),
+          title: any(named: 'title'),
+          body: any(named: 'body'),
+          payload: any(named: 'payload'),
+          matchDateTimeComponents: any(named: 'matchDateTimeComponents'),
+        ),
+      ).thenAnswer((invocation) async {
+        final mode =
+            invocation.namedArguments[#androidScheduleMode]
+                as AndroidScheduleMode;
+        if (mode == AndroidScheduleMode.exactAllowWhileIdle) {
+          throw PlatformException(code: 'exact_alarms_not_permitted');
+        }
+      });
+      final service = StreakSaverNotifications(plugin: plugin);
+      await service.schedule(
+        profileId: 'profile',
+        dayOffset: 2,
+        fireAtUtc: DateTime.utc(2026, 3, 26, 22),
+        midnightUtc: DateTime.utc(2026, 3, 27),
+        title: 'Streak Saver',
+        body: 'Keep your streak',
+      );
+      verifyInOrder([
+        () => plugin.zonedSchedule(
+          id: streakSaverNotificationId('profile', dayOffset: 2),
+          scheduledDate: any(named: 'scheduledDate'),
+          notificationDetails: any(named: 'notificationDetails'),
+          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          title: any(named: 'title'),
+          body: any(named: 'body'),
+          payload: 'streak_saver:profile',
+          matchDateTimeComponents: any(named: 'matchDateTimeComponents'),
+        ),
+        () => plugin.zonedSchedule(
+          id: streakSaverNotificationId('profile', dayOffset: 2),
+          scheduledDate: any(named: 'scheduledDate'),
+          notificationDetails: any(named: 'notificationDetails'),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          title: any(named: 'title'),
+          body: any(named: 'body'),
+          payload: 'streak_saver:profile',
+          matchDateTimeComponents: any(named: 'matchDateTimeComponents'),
+        ),
+      ]);
+    },
+  );
 }

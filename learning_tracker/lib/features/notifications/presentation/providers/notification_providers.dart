@@ -899,18 +899,17 @@ Future<void> streakSaverSyncEffect(Ref ref) async {
     final l10n = lookupAppLocalizations(ref.read(currentAppLocaleProvider));
     final todayFireAt = zone.at(todayDate, hour: 22, minute: 0);
     final firstDayOffset = todayFireAt.isAfter(now) ? 0 : 1;
-    for (var scheduleIndex = 0;
-        scheduleIndex < streakSaverScheduleDays;
-        scheduleIndex++) {
+    for (
+      var scheduleIndex = 0;
+      scheduleIndex < streakSaverScheduleDays;
+      scheduleIndex++
+    ) {
       final dayOffset = firstDayOffset + scheduleIndex;
       final day = addCivilDays(todayDate, dayOffset);
       final fireAt = zone.at(day, hour: 22, minute: 0);
-      final midnight = zone.at(
-        addCivilDays(day, 1),
-        hour: 0,
-        minute: 0,
-      );
-      final learnedOnDay = dayOffset == 0 &&
+      final midnight = zone.at(addCivilDays(day, 1), hour: 0, minute: 0);
+      final learnedOnDay =
+          dayOffset == 0 &&
           state.curricula.entries.any(
             (entry) =>
                 entry.value.evaluated &&
