@@ -324,16 +324,18 @@ export const tutorVoidLearning = onCall(CALL_OPTS, (request) => runGoverned(LOG_
   const replacement = data.replacement === undefined || data.replacement === null
     ? null
     : parseTutorLearnEvent(data.replacement, { allowSubTrackSource: true });
+  if (replacement && replacement.fields.source !== MAIN_SOURCE) {
+    bad("A tutor may replace only a main-track learn event");
+  }
   if (replacement) assertUniqueIds([voidId, targetId, replacement.id]);
   else if (voidId === targetId) bad("event ids must be unique");
 
   // Both shapes read the stored target in the transaction and require a
   // counted-source learn event a tutor may void: `kind = learn` (AD-31) and
   // `source = main` (Epic 1 tutors write main-track learning only, so they
-  // may not void a sub-track event either). A replacement must stay on the
-  // target's curriculum: a correction never moves learning to another track.
-  // It may move it to a live sub-track of that curriculum (Story 4.2
-  // *Correct source*), checked in the same transaction as the void.
+  // may not void a sub-track event either). A replacement must also remain on
+  // the main track and keep the target's curriculum; a correction never
+  // moves learning to another track.
   const readTarget = async (ctx: PlanContext): Promise<FirebaseFirestore.DocumentData> => {
     const snap = await ctx.txn.get(ctx.profileRef.collection("learning_events").doc(targetId));
     if (!snap.exists) throw new HttpsError("not-found", "Void target does not exist");
@@ -370,7 +372,6 @@ export const tutorVoidLearning = onCall(CALL_OPTS, (request) => runGoverned(LOG_
     if (replacementEvent.fields.curriculum_id !== stored.curriculum_id) {
       bad("A replacement must keep the target's curriculum");
     }
-    await assertLiveSubTrackSources(ctx, [replacementEvent]);
     if (await isVoided(ctx, targetId)) {
       throw new HttpsError("failed-precondition", "Replace target is already voided");
     }
