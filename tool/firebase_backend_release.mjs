@@ -83,7 +83,7 @@ export function deployArgs(project, functionNames = null) {
 
 /** A retry changes only the named Cloud Functions; rules and indexes ran already. */
 export function retryFunctionDeployArgs(project, functionNames) {
-  return ['deploy', '--only', functionNames.map((name) => `functions:${name}`).join(','), '--project', project];
+  return ['deploy', '--only', functionNames.map((name) => `functions:${name}`).join(','), '--force', '--project', project];
 }
 
 /** Map Firebase's Cloud Run service names back to known exported function names. */

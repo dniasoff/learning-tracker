@@ -84,6 +84,10 @@ test('the delete and deploy commands are the AC-3 / AC-6 commands verbatim', () 
     deployArgs(PROJECT, ['alpha', 'translatePhrases', 'beta']).join(' '),
     'deploy --only firestore:rules,firestore:indexes,functions:alpha,functions:beta --project demo-release',
   );
+  assert.equal(
+    retryFunctionDeployArgs(PROJECT, ['alpha', 'beta']).join(' '),
+    'deploy --only functions:alpha,functions:beta --force --project demo-release',
+  );
 });
 
 test('happy path: list, delete the four, verify absent, deploy once', () => {
@@ -228,6 +232,13 @@ test('a partial Cloud Run failure retries only its mapped functions', () => {
   assert.deepEqual(fb.calls.slice(-2), [
     deployArgs(PROJECT),
     retryFunctionDeployArgs(PROJECT, ['tutorRecordLearning', 'listMySchools']),
+  ]);
+  assert.equal(fb.calls.at(-2).includes('--force'), false);
+  assert.equal(fb.calls.at(-1).includes('--force'), true);
+  assert.deepEqual(fb.calls.at(-1).slice(0, 3), [
+    'deploy',
+    '--only',
+    'functions:tutorRecordLearning,functions:listMySchools',
   ]);
   assert.deepEqual(steps.slice(-2).map(({ step }) => step), ['deploy', 'deploy-retry-1']);
 });
