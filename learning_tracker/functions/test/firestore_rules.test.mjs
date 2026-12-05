@@ -605,8 +605,7 @@ describe('social graph rules', () => {
         }),
         setDoc(doc(db, acl), {
           owner_uid: OWNER, profile_id: profileId, follower_profile_ids: [],
-          adult_follower_profile_ids: [], child_follower_profile_ids: [], child_school_ids: [], active_school_ids: [],
-          school_ids: [], group_ids: [groupId], reader_profile_id: 'reader-profile',
+          group_ids: [groupId], reader_profile_id: 'reader-profile',
           active_profile_ids: ['reader-profile', 'reader-sibling'],
         }),
       ]);
